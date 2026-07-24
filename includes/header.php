@@ -23,20 +23,17 @@ declare(strict_types=1);
 if (session_status() === PHP_SESSION_NONE) { session_start(); }
 
 // ── Badge counts ──────────────────────────────────────────────────────────────
-// Only load for signed-in customers. Other roles never see cart/wishlist.
-$_h_cartCount = (int) ($cartBadgeCount ?? -1);
-$_h_wishCount = (int) ($wishBadgeCount ?? -1);
+if (!class_exists('CartController')) require_once __DIR__ . '/../controllers/CartController.php';
+$_h_cartCount = CartController::getCount();
 
+$_h_wishCount = (int) ($wishBadgeCount ?? -1);
 if (is_logged_in() && ($_SESSION['role'] ?? '') === 'customer') {
-    if ($_h_cartCount < 0 && isset($conn)) {
-        if (!class_exists('CartModel'))     require_once __DIR__ . '/../models/CartModel.php';
+    if ($_h_wishCount < 0 && isset($conn)) {
         if (!class_exists('WishlistModel')) require_once __DIR__ . '/../models/WishlistModel.php';
         $_h_uid = (int) $_SESSION['user_id'];
-        $_h_cm  = new CartModel($conn);
         $_h_wm  = new WishlistModel($conn);
-        $_h_cartCount = $_h_cm->countItems($_h_uid);
         $_h_wishCount = $_h_wm->countItems($_h_uid);
-        unset($_h_cm, $_h_wm, $_h_uid);
+        unset($_h_wm, $_h_uid);
     }
 }
 
@@ -44,7 +41,7 @@ if (is_logged_in() && ($_SESSION['role'] ?? '') === 'customer') {
 $_h_dashLink = match($_SESSION['role'] ?? '') {
     'admin'         => BASE_URL . '/admin/dashboard.php',
     'staff'         => BASE_URL . '/staff/dashboard.php',
-    'stock_manager' => BASE_URL . '/stock_manager/dashboard.php',
+    'manager' => BASE_URL . '/manager/dashboard.php',
     default         => BASE_URL . '/customer/dashboard.php',
 };
 
@@ -173,6 +170,12 @@ function _h_active(string $path): string {
             <li>
                 <a href="<?= BASE_URL ?>/index.php" class="<?= _h_active('/index.php') ?>">Shop</a>
             </li>
+            <li>
+                <a href="<?= BASE_URL ?>/cart.php" class="<?= _h_active('/cart') ?>">
+                    Cart
+                    <span class="nav-badge nav-cart-count" id="header-cart-badge" aria-label="Cart items" style="display: <?= $_h_cartCount > 0 ? 'inline-flex' : 'none' ?>;"><?= $_h_cartCount ?></span>
+                </a>
+            </li>
 
             <?php if (is_logged_in()): ?>
 
@@ -182,14 +185,6 @@ function _h_active(string $path): string {
                         Wishlist
                         <?php if ($_h_wishCount > 0): ?>
                             <span class="nav-badge" id="header-wish-badge" aria-label="<?= $_h_wishCount ?> items in wishlist"><?= $_h_wishCount ?></span>
-                        <?php endif; ?>
-                    </a>
-                </li>
-                <li>
-                    <a href="<?= BASE_URL ?>/customer/cart.php" class="<?= _h_active('/customer/cart') ?>">
-                        Cart
-                        <?php if ($_h_cartCount > 0): ?>
-                            <span class="nav-badge nav-cart-count" id="header-cart-badge" aria-label="<?= $_h_cartCount ?> items in cart"><?= $_h_cartCount ?></span>
                         <?php endif; ?>
                     </a>
                 </li>
@@ -245,6 +240,11 @@ function _h_active(string $path): string {
             <a href="<?= BASE_URL ?>/index.php" class="<?= _h_active('/index.php') ?>">
                 Shop <span aria-hidden="true">›</span>
             </a>
+            
+            <a href="<?= BASE_URL ?>/cart.php" class="<?= _h_active('/cart') ?>">
+                Cart
+                <span class="nav-badge nav-cart-count" style="display: <?= $_h_cartCount > 0 ? 'inline-flex' : 'none' ?>;"><?= $_h_cartCount ?></span>
+            </a>
 
             <?php if (is_logged_in()): ?>
 
@@ -253,12 +253,6 @@ function _h_active(string $path): string {
                     Wishlist
                     <?php if ($_h_wishCount > 0): ?>
                         <span class="nav-badge"><?= $_h_wishCount ?></span>
-                    <?php endif; ?>
-                </a>
-                <a href="<?= BASE_URL ?>/customer/cart.php" class="<?= _h_active('/customer/cart') ?>">
-                    Cart
-                    <?php if ($_h_cartCount > 0): ?>
-                        <span class="nav-badge"><?= $_h_cartCount ?></span>
                     <?php endif; ?>
                 </a>
                 <?php endif; ?>

@@ -12,7 +12,7 @@ class OrderModel
 {
     private mysqli $conn;
 
-    private const VALID_STATUSES = [
+    public const VALID_STATUSES = [
         'pending', 'processing', 'shipped', 'delivered', 'cancelled',
     ];
 
@@ -33,12 +33,10 @@ class OrderModel
     {
         $stmt = $this->conn->prepare(
             'SELECT o.id, o.total_amount, o.shipping_address, o.status,
-                    o.created_at,
-                    u.id   AS user_id,
-                    u.name AS customer_name,
-                    u.email AS customer_email
+                    o.created_at, o.customer_name, o.customer_email,
+                    u.id AS user_id
              FROM   orders o
-             JOIN   users u ON o.user_id = u.id
+             LEFT JOIN users u ON o.user_id = u.id
              ORDER BY o.created_at DESC'
         );
         $stmt->execute();
@@ -55,12 +53,10 @@ class OrderModel
     {
         $stmt = $this->conn->prepare(
             'SELECT o.id, o.total_amount, o.shipping_address, o.status,
-                    o.created_at,
-                    u.id    AS user_id,
-                    u.name  AS customer_name,
-                    u.email AS customer_email
+                    o.created_at, o.customer_name, o.customer_email,
+                    u.id AS user_id
              FROM   orders o
-             JOIN   users u ON o.user_id = u.id
+             LEFT JOIN users u ON o.user_id = u.id
              WHERE  o.id = ?
              LIMIT 1'
         );
@@ -85,8 +81,8 @@ class OrderModel
                     p.title AS product_title,
                     p.featured_image_path
              FROM   order_items oi
-             JOIN   product_variants pv ON oi.variant_id  = pv.id
-             JOIN   products         p  ON pv.product_id  = p.id
+             JOIN   products         p  ON oi.product_id  = p.id
+             LEFT JOIN product_variants pv ON oi.variant_id  = pv.id
              WHERE  oi.order_id = ?
              ORDER BY oi.id ASC'
         );
@@ -250,5 +246,12 @@ class OrderModel
         $stmt->fetch();
         $stmt->close();
         return (int) $count;
+    }
+
+    /** Calculate total revenue from all orders. */
+    public function getTotalRevenue(): float
+    {
+        $result = $this->conn->query('SELECT SUM(total_amount) FROM orders');
+        return (float) $result->fetch_row()[0];
     }
 }

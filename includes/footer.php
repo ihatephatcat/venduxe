@@ -299,5 +299,35 @@
 <!-- ── Global toast container ──────────────────────────────────────────────── -->
 <div id="toast-container" role="status" aria-live="polite" aria-atomic="false"></div>
 
+<!-- ── Global Modal Toggle ─────────────────────────────────────────────────── -->
+<script>
+document.addEventListener('click', function(e) {
+    const trigger = e.target.closest('[data-bs-toggle="modal"]');
+    if (trigger) {
+        e.preventDefault();
+        const targetId = trigger.getAttribute('data-bs-target');
+        if (targetId) {
+            const modal = document.querySelector(targetId);
+            if (modal) {
+                modal.classList.add('is-open');
+            }
+        }
+    }
+    
+    const closer = e.target.closest('[data-bs-dismiss="modal"]');
+    if (closer) {
+        e.preventDefault();
+        const modal = closer.closest('.modal-overlay');
+        if (modal) {
+            modal.classList.remove('is-open');
+        }
+    }
+    
+    if (e.target.classList.contains('modal-overlay')) {
+        e.target.classList.remove('is-open');
+    }
+});
+</script>
+
 </body>
 </html>

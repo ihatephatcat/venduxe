@@ -11,7 +11,7 @@ declare(strict_types=1);
  *   $_SESSION['user_id']    int
  *   $_SESSION['user_name']  string
  *   $_SESSION['user_email'] string
- *   $_SESSION['role']       'customer'|'staff'|'stock_manager'|'admin'
+ *   $_SESSION['role']       'customer'|'staff'|'manager'|'admin'
  *
  * Flash message structure (stored in session across redirect):
  *   $_SESSION['flash']['type']    'success'|'error'|'info'
@@ -29,7 +29,7 @@ class AuthController
     private const ROLE_REDIRECTS = [
         'customer'      => '/customer/dashboard.php',
         'staff'         => '/staff/dashboard.php',
-        'stock_manager' => '/stock_manager/dashboard.php',
+        'manager' => '/manager/dashboard.php',
         'admin'         => '/admin/dashboard.php',
     ];
 
@@ -223,7 +223,7 @@ class AuthController
     private function redirectByRole(string $role): void
     {
         $url = self::ROLE_REDIRECTS[$role] ?? '/index.php';
-        header('Location: ' . $url);
+        header('Location: ' . BASE_URL . $url);
         exit;
     }
 

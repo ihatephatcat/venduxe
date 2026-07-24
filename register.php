@@ -5,14 +5,14 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+// ── Run the controller on POST ────────────────────────────────────────────────
+require_once __DIR__ . '/controllers/AuthController.php';
+
 // ── Redirect already-authenticated users ─────────────────────────────────────
 if (!empty($_SESSION['user_id'])) {
     header('Location: ' . BASE_URL . '/customer/dashboard.php');
     exit;
 }
-
-// ── Run the controller on POST ────────────────────────────────────────────────
-require_once __DIR__ . '/controllers/AuthController.php';
 
 $auth = new AuthController($conn);
 $auth->handleRegister(); // exits on success; falls through on GET
@@ -40,110 +40,7 @@ $metaDescription = 'Create your Venduxe account to explore and shop our luxury m
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/main.css">
     <style>
-        body { overflow: hidden; }
-        @media (max-width: 860px) { body { overflow: auto; } }
-
-        .auth-visual {
-            background-color: #1A1A1A;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            padding: var(--sp-16) var(--sp-12);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .auth-visual::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background-image:
-                radial-gradient(ellipse at 75% 25%, rgba(168,152,128,0.22) 0%, transparent 55%),
-                radial-gradient(ellipse at 15% 85%, rgba(168,152,128,0.12) 0%, transparent 60%);
-            pointer-events: none;
-        }
-
-        .auth-visual::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background-image: radial-gradient(circle, rgba(168,152,128,0.15) 1px, transparent 1px);
-            background-size: 28px 28px;
-            pointer-events: none;
-        }
-
-        .auth-visual__top,
-        .auth-visual__bottom { position: relative; z-index: 1; }
-
-        .auth-visual__logo {
-            font-family: var(--ff-display);
-            font-size: var(--fs-2xl);
-            font-weight: var(--fw-light);
-            letter-spacing: var(--ls-widest);
-            color: var(--clr-bg);
-        }
-
-        .auth-visual__tagline {
-            font-family: var(--ff-display);
-            font-size: clamp(2.5rem, 4.5vw, 4rem);
-            font-weight: var(--fw-light);
-            line-height: 1.08;
-            letter-spacing: -0.02em;
-            color: var(--clr-bg);
-            margin-top: var(--sp-6);
-        }
-
-        .auth-visual__tagline em {
-            display: block;
-            font-style: italic;
-            color: var(--clr-accent);
-        }
-
-        .auth-visual__features {
-            display: flex;
-            flex-direction: column;
-            gap: var(--sp-4);
-        }
-
-        .auth-visual__feature {
-            display: flex;
-            align-items: center;
-            gap: var(--sp-3);
-        }
-
-        .auth-visual__feature-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background-color: var(--clr-accent);
-            flex-shrink: 0;
-        }
-
-        .auth-visual__feature-text {
-            font-size: var(--fs-xs);
-            letter-spacing: var(--ls-wider);
-            text-transform: uppercase;
-            color: rgba(245,245,240,0.55);
-        }
-
-        .auth-visual__sep {
-            width: 32px;
-            height: 1px;
-            background-color: var(--clr-accent);
-            margin-block: var(--sp-5);
-        }
-
-        .auth-panel {
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            padding: var(--sp-16) var(--sp-16);
-            overflow-y: auto;
-        }
-
-        @media (max-width: 1100px) {
-            .auth-panel { padding: var(--sp-10) var(--sp-10); }
-        }
+        body { overflow-x: hidden; overflow-y: auto; }
 
         .password-toggle { position: relative; }
         .password-toggle .form-control { padding-right: var(--sp-10); }
@@ -194,31 +91,16 @@ $metaDescription = 'Create your Venduxe account to explore and shop our luxury m
 <main>
 <section class="auth-section" aria-label="Create account">
 
-    <!-- ── Left: Brand Visual Panel ──────────────────────────────── -->
+    <!-- ── Left: Abstract Image Panel ─────────────────────────────── -->
     <div class="auth-visual" aria-hidden="true">
-        <div class="auth-visual__top">
-            <span class="auth-visual__logo">VENDUXE</span>
-            <div class="auth-visual__sep"></div>
-            <p class="auth-visual__tagline">
-                Begin with<br>
-                <em>intention.</em>
-            </p>
-        </div>
-        <div class="auth-visual__bottom">
-            <div class="auth-visual__features">
-                <div class="auth-visual__feature">
-                    <span class="auth-visual__feature-dot"></span>
-                    <span class="auth-visual__feature-text">Curated Minimalist Pieces</span>
-                </div>
-                <div class="auth-visual__feature">
-                    <span class="auth-visual__feature-dot"></span>
-                    <span class="auth-visual__feature-text">Saved Wishlists & Order History</span>
-                </div>
-                <div class="auth-visual__feature">
-                    <span class="auth-visual__feature-dot"></span>
-                    <span class="auth-visual__feature-text">Seamless Checkout Experience</span>
-                </div>
-            </div>
+        <img
+            src="<?= BASE_URL ?>/assets/images/auth-bg.jpg"
+            alt="Premium fabric textures"
+            loading="eager"
+        >
+        <div class="auth-visual-caption">
+            <p style="font-family:var(--ff-display); font-size:var(--fs-xl); font-weight:var(--fw-light); letter-spacing:var(--ls-widest);">VENDUXE</p>
+            <p style="font-size:var(--fs-xs); letter-spacing:var(--ls-wider); text-transform:uppercase; opacity:0.7; margin-top:var(--sp-2);">New Season — SS26</p>
         </div>
     </div>
 

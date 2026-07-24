@@ -227,7 +227,7 @@ class UserModel
      */
     public function updateRole(int $userId, string $newRole): bool
     {
-        $allowed = ['customer', 'stock_manager', 'staff', 'admin'];
+        $allowed = ['customer', 'manager', 'staff', 'admin'];
         if (!in_array($newRole, $allowed, true)) {
             return false;
         }
@@ -273,6 +273,34 @@ class UserModel
         $stmt->close();
 
         return $ok;
+    }
+
+    /**
+     * Create an internal user account (admin/manager/staff).
+     */
+    public function createInternalUser(string $name, string $email, string $plainPassword, string $role): int|false
+    {
+        $allowed = ['manager', 'staff', 'admin'];
+        if (!in_array($role, $allowed, true)) {
+            return false;
+        }
+
+        $passwordHash = password_hash($plainPassword, PASSWORD_BCRYPT, ['cost' => 12]);
+
+        $stmt = $this->conn->prepare(
+            'INSERT INTO users (name, email, password_hash, role)
+             VALUES (?, ?, ?, ?)'
+        );
+        $stmt->bind_param('ssss', $name, $email, $passwordHash, $role);
+
+        if (!$stmt->execute()) {
+            $stmt->close();
+            return false;
+        }
+
+        $newId = (int) $this->conn->insert_id;
+        $stmt->close();
+        return $newId;
     }
 
     /**

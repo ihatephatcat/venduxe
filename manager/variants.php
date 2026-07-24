@@ -8,7 +8,7 @@ require_once __DIR__ . '/../config/db_connect.php';
 require_once __DIR__ . '/../controllers/AuthController.php';
 require_once __DIR__ . '/../models/ProductModel.php';
 
-require_role('stock_manager');
+require_role('manager');
 
 $productModel = new ProductModel($conn);
 
@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 AuthController::setFlash($newId !== false ? 'success' : 'error',
                     $newId !== false ? "Variant added (SKU: {$sku})." : 'Failed to add variant.');
             }
-            header("Location: " . BASE_URL . "/stock_manager/variants.php?product_id={$pid}"); exit;
+            header("Location: " . BASE_URL . "/manager/variants.php?product_id={$pid}"); exit;
         }
 
         case 'edit_variant': {
@@ -63,12 +63,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     AuthController::setFlash($ok ? 'success' : 'error', $ok ? 'Variant updated.' : 'Update failed.');
                 }
             }
-            header("Location: " . BASE_URL . "/stock_manager/variants.php?product_id={$pid}"); exit;
+            header("Location: " . BASE_URL . "/manager/variants.php?product_id={$pid}"); exit;
         }
 
         case 'delete_variant': {
             $variantId = (int) filter_input(INPUT_POST, 'variant_id', FILTER_VALIDATE_INT);
-            if ($variantId <= 0) { header("Location: " . BASE_URL . "/stock_manager/variants.php?product_id={$pid}"); exit; }
+            if ($variantId <= 0) { header("Location: " . BASE_URL . "/manager/variants.php?product_id={$pid}"); exit; }
 
             try {
                 $ok = $productModel->deleteVariant($variantId);
@@ -77,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Foreign key constraint — variant is in an order
                 AuthController::setFlash('error', 'Cannot delete: this variant is referenced in existing orders.');
             }
-            header("Location: " . BASE_URL . "/stock_manager/variants.php?product_id={$pid}"); exit;
+            header("Location: " . BASE_URL . "/manager/variants.php?product_id={$pid}"); exit;
         }
 
         case 'adjust_stock': {
@@ -87,7 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $productModel->adjustStock($variantId, $delta);
                 AuthController::setFlash('success', 'Stock adjusted.');
             }
-            header("Location: " . BASE_URL . "/stock_manager/variants.php?product_id={$pid}"); exit;
+            header("Location: " . BASE_URL . "/manager/variants.php?product_id={$pid}"); exit;
         }
     }
 }
@@ -125,7 +125,7 @@ $allProducts = $productModel->getAllProducts(); // For product switcher
     <nav class="nav-container">
         <a href="<?= BASE_URL ?>/index.php" style="font-family:var(--ff-display);font-size:var(--fs-xl);letter-spacing:var(--ls-widest);font-weight:var(--fw-regular);">VENDUXE</a>
         <ul class="nav-links">
-            <li><a href="<?= BASE_URL ?>/stock_manager/dashboard.php">Products</a></li>
+            <li><a href="<?= BASE_URL ?>/manager/dashboard.php">Products</a></li>
             <li><a href="<?= BASE_URL ?>/logout.php">Sign Out</a></li>
         </ul>
     </nav>
@@ -136,14 +136,15 @@ $allProducts = $productModel->getAllProducts(); // For product switcher
 
     <!-- Sidebar -->
     <aside class="dashboard-sidebar">
-        <p class="sidebar-heading">Stock Manager</p>
+        <p class="sidebar-heading">Manager</p>
         <nav class="sidebar-nav">
-            <a href="<?= BASE_URL ?>/stock_manager/dashboard.php">Products</a>
-            <a href="<?= BASE_URL ?>/stock_manager/variants.php" class="is-active">Inventory / Variants</a>
+            <a href="<?= BASE_URL ?>/admin/users.php">User Management</a>
+            <a href="<?= BASE_URL ?>/manager/dashboard.php">Products</a>
+            <a href="<?= BASE_URL ?>/manager/variants.php" class="is-active">Inventory / Variants</a>
         </nav>
         <div class="sidebar-user">
             <p class="sidebar-user__name"><?= htmlspecialchars($_SESSION['user_name'], ENT_QUOTES, 'UTF-8') ?></p>
-            <p class="sidebar-user__role">Stock Manager</p>
+            <p class="sidebar-user__role">Manager</p>
         </div>
     </aside>
 
@@ -177,7 +178,7 @@ $allProducts = $productModel->getAllProducts(); // For product switcher
             </div>
             <div style="display:flex;align-items:center;gap:var(--sp-3);">
                 <label class="form-label" for="product-switcher" style="white-space:nowrap;">Switch product:</label>
-                <select id="product-switcher" class="form-control" style="min-width:220px;" onchange="if(this.value) window.location='/stock_manager/variants.php?product_id='+this.value;">
+                <select id="product-switcher" class="form-control" style="min-width:220px;" onchange="if(this.value) window.location='<?= BASE_URL ?>/manager/variants.php?product_id='+this.value;">
                     <option value="">— Select a product —</option>
                     <?php foreach ($allProducts as $p): ?>
                         <option value="<?= (int)$p['id'] ?>" <?= ((int)$p['id'] === $productId) ? 'selected' : '' ?>>

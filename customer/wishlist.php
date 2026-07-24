@@ -409,8 +409,11 @@ $pageTitle = 'My Wishlist — Venduxe';
                 $pid       = (int) $item['product_id'];
                 $matrix    = $variantData[$pid] ?? [];
                 $hasColors = !empty($matrix);
-                $hasImage  = !empty($item['featured_image_path'])
-                             && file_exists(__DIR__ . '/../' . ltrim($item['featured_image_path'], '/'));
+                $imgFilename = $item['featured_image_path'] ?? '';
+                $hasImage = !empty($imgFilename) && $imgFilename !== 'placeholder.png';
+                $imgSrc = (strpos($imgFilename, '/') !== false) 
+                            ? BASE_URL . $imgFilename 
+                            : BASE_URL . '/public/uploads/products/' . $imgFilename;
 
                 // Check if ANY variant has stock
                 $totalStock = 0;
@@ -432,7 +435,7 @@ $pageTitle = 'My Wishlist — Venduxe';
                     <a href="<?= BASE_URL ?>/product.php?id=<?= $pid ?>" tabindex="-1" aria-hidden="true">
                         <?php if ($hasImage): ?>
                             <img
-                                src="<?= htmlspecialchars($item['featured_image_path'], ENT_QUOTES, 'UTF-8') ?>"
+                                src="<?= htmlspecialchars($imgSrc, ENT_QUOTES, 'UTF-8') ?>"
                                 alt="<?= htmlspecialchars($item['product_title'], ENT_QUOTES, 'UTF-8') ?>"
                                 loading="lazy"
                             >
@@ -497,7 +500,7 @@ $pageTitle = 'My Wishlist — Venduxe';
                                 class="btn-atc js-move-to-cart"
                                 data-product-id="<?= $pid ?>"
                                 data-product-title="<?= htmlspecialchars($item['product_title'], ENT_QUOTES, 'UTF-8') ?>"
-                                data-product-image="<?= htmlspecialchars($item['featured_image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                data-product-image="<?= $hasImage ? htmlspecialchars($imgUrl, ENT_QUOTES, 'UTF-8') : '' ?>"
                                 data-product-price="<?= number_format((float)$item['price'], 2) ?>"
                             >Add to Cart</button>
                         <?php endif; ?>

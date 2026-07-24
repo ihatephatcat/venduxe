@@ -451,17 +451,20 @@ function statusIcon(string $status): string {
                         </thead>
                         <tbody>
                         <?php foreach ($items as $item):
-                            $unitPrice = (float) $item['unit_price'];
+                            $unitPrice = (float) $item['price_at_time'];
                             $qty       = (int)   $item['quantity'];
                             $lineTotal = $unitPrice * $qty;
-                            $hasImage  = !empty($item['featured_image_path'])
-                                         && file_exists(__DIR__ . '/../' . ltrim($item['featured_image_path'], '/'));
+                            $imgFilename = $item['featured_image_path'] ?? '';
+                            $hasImage = !empty($imgFilename) && $imgFilename !== 'placeholder.png';
+                            $imgSrc = (strpos($imgFilename, '/') !== false) 
+                                        ? BASE_URL . $imgFilename 
+                                        : BASE_URL . '/public/uploads/products/' . $imgFilename;
                         ?>
                         <tr>
                             <td style="width:56px;padding-right:0;">
                                 <?php if ($hasImage): ?>
                                     <img class="item-thumb"
-                                         src="<?= htmlspecialchars($item['featured_image_path'], ENT_QUOTES, 'UTF-8') ?>"
+                                         src="<?= htmlspecialchars($imgSrc, ENT_QUOTES, 'UTF-8') ?>"
                                          alt="<?= htmlspecialchars($item['product_title'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                                          loading="lazy">
                                 <?php else: ?>

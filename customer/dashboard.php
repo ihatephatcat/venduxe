@@ -151,9 +151,16 @@ $pageTitle = 'My Account — Venduxe';
               <div class="product-card">
 
                 <div class="product-card__image-wrap">
-                  <?php if (!empty($item['featured_image_path']) && file_exists(__DIR__ . '/../' . ltrim($item['featured_image_path'], '/'))): ?>
+                  <?php 
+                  $imgFilename = $item['featured_image_path'] ?? '';
+                  $hasImage = !empty($imgFilename) && $imgFilename !== 'placeholder.png';
+                  $imgSrc = (strpos($imgFilename, '/') !== false) 
+                              ? BASE_URL . $imgFilename 
+                              : BASE_URL . '/public/uploads/products/' . $imgFilename;
+                  ?>
+                  <?php if ($hasImage): ?>
                     <img
-                      src="<?= htmlspecialchars($item['featured_image_path'], ENT_QUOTES, 'UTF-8') ?>"
+                      src="<?= htmlspecialchars($imgSrc, ENT_QUOTES, 'UTF-8') ?>"
                       alt="<?= htmlspecialchars($item['product_title'], ENT_QUOTES, 'UTF-8') ?>"
                       loading="lazy">
                   <?php else: ?>

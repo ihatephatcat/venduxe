@@ -579,9 +579,16 @@ if (!$is404) {
         <!-- ── LEFT: Image column ─────────────────────────────────────────── -->
         <div class="product-image-col">
             <div class="product-image-wrap">
-                <?php if (!empty($product['featured_image_path']) && file_exists(__DIR__ . '/' . ltrim($product['featured_image_path'], '/'))): ?>
+                <?php 
+                $imgFilename = $product['featured_image_path'] ?? '';
+                $hasImage = !empty($imgFilename) && $imgFilename !== 'placeholder.png';
+                $imgSrc = (strpos($imgFilename, '/') !== false) 
+                            ? BASE_URL . $imgFilename 
+                            : BASE_URL . '/public/uploads/products/' . $imgFilename;
+                ?>
+                <?php if ($hasImage): ?>
                     <img
-                        src="<?= htmlspecialchars($product['featured_image_path'], ENT_QUOTES, 'UTF-8') ?>"
+                        src="<?= htmlspecialchars($imgSrc, ENT_QUOTES, 'UTF-8') ?>"
                         alt="<?= htmlspecialchars($product['title'], ENT_QUOTES, 'UTF-8') ?>"
                         width="800"
                         height="1067"
@@ -820,8 +827,15 @@ if (!$is404) {
                 <article class="product-card" role="listitem" aria-label="<?= htmlspecialchars($rel['title'], ENT_QUOTES, 'UTF-8') ?>">
                     <a href="<?= BASE_URL ?>/product.php?id=<?= (int)$rel['id'] ?>" style="text-decoration:none;color:inherit;">
                         <div class="product-card__image-wrap">
-                            <?php if (!empty($rel['featured_image_path']) && file_exists(__DIR__ . '/' . ltrim($rel['featured_image_path'], '/'))): ?>
-                                <img src="<?= htmlspecialchars($rel['featured_image_path'], ENT_QUOTES, 'UTF-8') ?>"
+                            <?php 
+                            $relImgFilename = $rel['featured_image_path'] ?? '';
+                            $relHasImage = !empty($relImgFilename) && $relImgFilename !== 'placeholder.png';
+                            $relImgSrc = (strpos($relImgFilename, '/') !== false) 
+                                        ? BASE_URL . $relImgFilename 
+                                        : BASE_URL . '/public/uploads/products/' . $relImgFilename;
+                            ?>
+                            <?php if ($relHasImage): ?>
+                                <img src="<?= htmlspecialchars($relImgSrc, ENT_QUOTES, 'UTF-8') ?>"
                                      alt="<?= htmlspecialchars($rel['title'], ENT_QUOTES, 'UTF-8') ?>"
                                      loading="lazy">
                             <?php else: ?>

@@ -7,18 +7,20 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../config/db_connect.php';
 require_once __DIR__ . '/../controllers/AuthController.php';
 require_once __DIR__ . '/../models/ProductModel.php';
+require_once __DIR__ . '/../models/OrderModel.php';
 
-require_role('stock_manager');
+require_role('manager');
 
 $productModel = new ProductModel($conn);
+$orderModel   = new OrderModel($conn);
 
-// ── POST Handler ──────────────────────────────────────────────────────────────
+// ΓöÇΓöÇ POST Handler ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = trim((string) ($_POST['_action'] ?? ''));
 
     switch ($action) {
 
-        // ── Add new product ───────────────────────────────────────────────────
+        // ΓöÇΓöÇ Add new product ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
         case 'add_product': {
             $title       = trim((string) filter_input(INPUT_POST, 'title',       FILTER_DEFAULT));
             $description = trim((string) filter_input(INPUT_POST, 'description', FILTER_DEFAULT));
@@ -54,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header('Location: ' . $_SERVER['PHP_SELF']); exit;
         }
 
-        // ── Edit existing product ─────────────────────────────────────────────
+        // ΓöÇΓöÇ Edit existing product ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
         case 'edit_product': {
             $productId   = (int) filter_input(INPUT_POST, 'product_id',  FILTER_VALIDATE_INT);
             $title       = trim((string) filter_input(INPUT_POST, 'title',       FILTER_DEFAULT));
@@ -83,7 +85,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header('Location: ' . $_SERVER['PHP_SELF']); exit;
         }
 
-        // ── Delete product ────────────────────────────────────────────────────
+        // ΓöÇΓöÇ Delete product ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
         case 'delete_product': {
             $productId = (int) filter_input(INPUT_POST, 'product_id', FILTER_VALIDATE_INT);
             if ($productId <= 0) { header('Location: ' . $_SERVER['PHP_SELF']); exit; }
@@ -91,10 +93,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             AuthController::setFlash($ok ? 'success' : 'error', $ok ? 'Product deleted.' : 'Could not delete product (it may have associated orders).');
             header('Location: ' . $_SERVER['PHP_SELF']); exit;
         }
+
+        // Add category
+        case 'add_category': {
+            $name   = trim((string) filter_input(INPUT_POST, 'name',   FILTER_DEFAULT));
+            $slug   = trim((string) filter_input(INPUT_POST, 'slug',   FILTER_DEFAULT));
+            $gender = trim((string) ($_POST['gender'] ?? ''));
+            $validGenders = ['mens', 'womens', 'unisex'];
+
+            if ($slug === '') {
+                $slug = strtolower(preg_replace('/[^a-z0-9]+/i', '-', $name));
+                $slug = trim($slug, '-');
+            }
+            $slug = strtolower(preg_replace('/[^a-z0-9\-]/', '', $slug));
+
+            if ($name === '' || $slug === '') {
+                AuthController::setFlash('error', 'Name and slug are required.');
+            } elseif (!in_array($gender, $validGenders, true)) {
+                AuthController::setFlash('error', 'Please select a valid gender.');
+            } else {
+                $newId = $productModel->createCategory($name, $slug, $gender);
+                AuthController::setFlash(
+                    $newId !== false ? 'success' : 'error',
+                    $newId !== false ? "Category \"{$name}\" created." : 'Failed to create category.'
+                );
+            }
+            header('Location: ' . $_SERVER['PHP_SELF'] . '#categories'); exit;
+        }
+
+        // Delete category
+        case 'delete_category': {
+            $catId = (int) filter_input(INPUT_POST, 'category_id', FILTER_VALIDATE_INT);
+            if ($catId > 0) {
+                $ok = $productModel->deleteCategory($catId);
+                AuthController::setFlash($ok ? 'success' : 'error', $ok ? 'Category deleted.' : 'Failed to delete category.');
+            }
+            header('Location: ' . $_SERVER['PHP_SELF'] . '#categories'); exit;
+        }
     }
 }
 
-// ── Image upload helper ───────────────────────────────────────────────────────
+// ΓöÇΓöÇ Image upload helper ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 function handleImageUpload(array $file): array
 {
     $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
@@ -128,7 +167,7 @@ function handleImageUpload(array $file): array
     return ['success' => true, 'path' => '/assets/uploads/products/' . $filename];
 }
 
-// ── Load data ─────────────────────────────────────────────────────────────────
+// ΓöÇΓöÇ Load data ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 $flash      = AuthController::getFlash();
 $products   = $productModel->getAllProducts();
 $categories = $productModel->getAllCategories();
@@ -137,6 +176,9 @@ $statTotal     = $productModel->countAll();
 $statPublished = $productModel->countPublished();
 $statVariants  = $productModel->countVariants();
 $statOos       = $productModel->countOutOfStock();
+
+$totalOrders   = $orderModel->countAll();
+$totalRevenue  = $orderModel->getTotalRevenue();
 
 $pageTitle = 'Product Management \u2014 Venduxe';
 
@@ -151,7 +193,7 @@ foreach ($categories as $cat) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Product Management — Venduxe</title>
+    <title>Product Management ΓÇö Venduxe</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
@@ -192,7 +234,7 @@ foreach ($categories as $cat) {
 </head>
 <body>
 
-<!-- ── Header ───────────────────────────────────────────────────────────────── -->
+<!-- ΓöÇΓöÇ Header ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ -->
 <header class="site-header">
     <nav class="nav-container">
         <a href="<?= BASE_URL ?>/index.php" style="font-family:var(--ff-display);font-size:var(--fs-xl);letter-spacing:var(--ls-widest);font-weight:var(--fw-regular);">VENDUXE</a>
@@ -206,20 +248,21 @@ foreach ($categories as $cat) {
 <main class="site-main">
 <div class="dashboard-layout">
 
-    <!-- ── Sidebar ──────────────────────────────────────────────────────────── -->
+    <!-- ΓöÇΓöÇ Sidebar ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ -->
     <aside class="dashboard-sidebar">
-        <p class="sidebar-heading">Stock Manager</p>
+        <p class="sidebar-heading">Manager</p>
         <nav class="sidebar-nav">
-            <a href="<?= BASE_URL ?>/stock_manager/dashboard.php" class="is-active">Products</a>
-            <a href="<?= BASE_URL ?>/stock_manager/variants.php">Inventory / Variants</a>
+            <a href="<?= BASE_URL ?>/admin/users.php">User Management</a>
+            <a href="<?= BASE_URL ?>/manager/dashboard.php" class="is-active">Products</a>
+            <a href="<?= BASE_URL ?>/manager/variants.php">Inventory / Variants</a>
         </nav>
         <div class="sidebar-user">
             <p class="sidebar-user__name"><?= htmlspecialchars($_SESSION['user_name'], ENT_QUOTES, 'UTF-8') ?></p>
-            <p class="sidebar-user__role">Stock Manager</p>
+            <p class="sidebar-user__role">Manager</p>
         </div>
     </aside>
 
-    <!-- ── Main content ─────────────────────────────────────────────────────── -->
+    <!-- ΓöÇΓöÇ Main content ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ -->
     <div class="dashboard-main">
 
         <!-- Flash -->
@@ -259,6 +302,25 @@ foreach ($categories as $cat) {
             </div>
         </div>
 
+        <!-- Sales Overview -->
+        <div class="section-header" style="margin-top:var(--sp-8);margin-bottom:var(--sp-4);">
+            <h2 class="heading-3">Sales Overview</h2>
+        </div>
+        <div class="stat-grid" style="grid-template-columns:repeat(2,1fr);">
+            <div class="stat-card">
+                <p class="stat-card__label">Total Orders</p>
+                <p class="stat-card__value"><?= $totalOrders ?></p>
+            </div>
+            <div class="stat-card">
+                <p class="stat-card__label">Total Revenue</p>
+                <p class="stat-card__value">$<?= number_format($totalRevenue, 2) ?></p>
+            </div>
+        </div>
+
+        <div class="section-header" style="margin-top:var(--sp-8);margin-bottom:var(--sp-4);">
+            <h2 class="heading-3">Products</h2>
+        </div>
+
         <!-- Products table -->
         <div class="table-wrap" style="margin-top:var(--sp-8);">
             <table class="data-table" id="products-table">
@@ -288,8 +350,15 @@ foreach ($categories as $cat) {
                         <!-- Thumbnail + title -->
                         <td>
                             <div style="display:flex;align-items:center;gap:var(--sp-3);">
-                                <?php if (!empty($product['featured_image_path']) && file_exists(__DIR__ . '/../' . ltrim($product['featured_image_path'], '/'))): ?>
-                                    <img class="product-thumb" src="<?= htmlspecialchars($product['featured_image_path'], ENT_QUOTES, 'UTF-8') ?>" alt="">
+                                <?php 
+                                $imgFilename = $product['featured_image_path'] ?? '';
+                                $hasImage = !empty($imgFilename) && $imgFilename !== 'placeholder.png';
+                                $imgSrc = (strpos($imgFilename, '/') !== false) 
+                                            ? BASE_URL . $imgFilename 
+                                            : BASE_URL . '/public/uploads/products/' . $imgFilename;
+                                ?>
+                                <?php if ($hasImage): ?>
+                                    <img class="product-thumb" src="<?= htmlspecialchars($imgSrc, ENT_QUOTES, 'UTF-8') ?>" alt="">
                                 <?php else: ?>
                                     <div class="product-thumb-placeholder" aria-hidden="true">
                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="1"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
@@ -301,13 +370,13 @@ foreach ($categories as $cat) {
                                 </div>
                             </div>
                         </td>
-                        <td class="muted"><?= htmlspecialchars($product['category_name'] ?? '—', ENT_QUOTES, 'UTF-8') ?></td>
+                        <td class="muted"><?= htmlspecialchars($product['category_name'] ?? 'ΓÇö', ENT_QUOTES, 'UTF-8') ?></td>
                         <td>$<?= number_format((float)$product['price'], 2) ?></td>
                         <td><span class="badge badge--<?= $product['status'] === 'published' ? 'published' : 'draft' ?>"><?= ucfirst($product['status']) ?></span></td>
                         <td>
                             <span class="variant-count"><?= $variantCount ?></span>
                             <?php if ($variantCount > 0): ?>
-                                <a href="<?= BASE_URL ?>/stock_manager/variants.php?product_id=<?= (int)$product['id'] ?>" class="btn-ghost btn--sm" style="margin-left:var(--sp-2);font-size:var(--fs-xs);">Manage</a>
+                                <a href="<?= BASE_URL ?>/manager/variants.php?product_id=<?= (int)$product['id'] ?>" class="btn-ghost btn--sm" style="margin-left:var(--sp-2);font-size:var(--fs-xs);">Manage</a>
                             <?php endif; ?>
                         </td>
                         <td>
@@ -323,7 +392,7 @@ foreach ($categories as $cat) {
                                     data-status="<?= htmlspecialchars($product['status'], ENT_QUOTES, 'UTF-8') ?>"
                                     data-image="<?= htmlspecialchars($product['featured_image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                                 >Edit</button>
-                                <a href="<?= BASE_URL ?>/stock_manager/variants.php?product_id=<?= (int)$product['id'] ?>" class="btn-ghost btn--sm">Variants</a>
+                                <a href="<?= BASE_URL ?>/manager/variants.php?product_id=<?= (int)$product['id'] ?>" class="btn-ghost btn--sm">Variants</a>
                                 <form method="POST" style="display:inline;" onsubmit="return confirm('Delete this product and all its variants? This cannot be undone.');">
                                     <input type="hidden" name="_action" value="delete_product">
                                     <input type="hidden" name="product_id" value="<?= (int)$product['id'] ?>">
@@ -338,11 +407,92 @@ foreach ($categories as $cat) {
             </table>
         </div>
 
+        <!-- Category Management -->
+        <section id="categories" class="admin-section" style="padding-bottom:var(--sp-24); margin-top:var(--sp-12);">
+            <div class="section-header" style="margin-bottom:var(--sp-6);">
+                <h2 class="heading-3">Category Management</h2>
+                <button type="button" id="btn-add-category" class="btn-primary btn--sm">+ Add Category</button>
+            </div>
+
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Name</th>
+                            <th>Slug</th>
+                            <th>Gender</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    <?php if (empty($categories)): ?>
+                        <tr><td colspan="5" style="text-align:center;padding:var(--sp-10);color:var(--clr-text-muted);">No categories.</td></tr>
+                    <?php else: ?>
+                        <?php foreach ($categories as $cat): ?>
+                        <tr>
+                            <td class="muted"><?= (int)$cat['id'] ?></td>
+                            <td style="font-weight:var(--fw-medium);"><?= htmlspecialchars($cat['name'], ENT_QUOTES, 'UTF-8') ?></td>
+                            <td><code><?= htmlspecialchars($cat['slug'], ENT_QUOTES, 'UTF-8') ?></code></td>
+                            <td><span class="badge"><?= htmlspecialchars(ucfirst($cat['gender']), ENT_QUOTES, 'UTF-8') ?></span></td>
+                            <td>
+                                <form method="POST" style="display:inline;" onsubmit="return confirm('Delete category?');">
+                                    <input type="hidden" name="_action" value="delete_category">
+                                    <input type="hidden" name="category_id" value="<?= (int)$cat['id'] ?>">
+                                    <button type="submit" class="btn-danger btn--sm">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
     </div><!-- /.dashboard-main -->
 </div><!-- /.dashboard-layout -->
 </main>
 
-<!-- ══════════════════════════════════════ ADD PRODUCT MODAL ══════════════════ -->
+<!-- ══════════════════════════════════ ADD CATEGORY MODAL ════════════════════ -->
+<div class="modal-overlay" id="modal-add-category" role="dialog" aria-modal="true">
+    <div class="modal">
+        <div class="modal-header">
+            <h2 class="modal-title">Add New Category</h2>
+            <button type="button" class="modal-close js-modal-close" aria-label="Close">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        <form method="POST" id="form-add-category">
+            <input type="hidden" name="_action" value="add_category">
+            <div class="form" style="gap:var(--sp-5);">
+                <div class="form-group">
+                    <label class="form-label">Category Name *</label>
+                    <input id="cat-name" name="name" type="text" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">URL Slug *</label>
+                    <input id="cat-slug" name="slug" type="text" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Gender *</label>
+                    <select id="cat-gender" name="gender" class="form-control" required>
+                        <option value="">— Select gender —</option>
+                        <option value="mens">Mens</option>
+                        <option value="womens">Womens</option>
+                        <option value="unisex">Unisex</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary js-modal-close">Cancel</button>
+                <button type="submit" class="btn-primary">Save Category</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ ADD PRODUCT MODAL ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ -->
 <div class="modal-overlay" id="modal-add" role="dialog" aria-modal="true" aria-labelledby="modal-add-title">
     <div class="modal">
         <div class="modal-header">
@@ -366,13 +516,13 @@ foreach ($categories as $cat) {
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="add-description">Description *</label>
-                    <textarea id="add-description" name="description" class="form-control" rows="4" placeholder="Fabric, cut, care instructions…" required></textarea>
+                    <textarea id="add-description" name="description" class="form-control" rows="4" placeholder="Fabric, cut, care instructionsΓÇª" required></textarea>
                 </div>
                 <div class="form-row">
                     <div class="form-group">
                         <label class="form-label" for="add-category">Category</label>
                         <select id="add-category" name="category_id" class="form-control">
-                            <option value="">— No category —</option>
+                            <option value="">ΓÇö No category ΓÇö</option>
                             <?php foreach ($categories as $cat): ?>
                                 <option value="<?= (int)$cat['id'] ?>"><?= htmlspecialchars($cat['name'], ENT_QUOTES, 'UTF-8') ?> (<?= $cat['gender'] ?>)</option>
                             <?php endforeach; ?>
@@ -403,7 +553,7 @@ foreach ($categories as $cat) {
     </div>
 </div>
 
-<!-- ══════════════════════════════════════ EDIT PRODUCT MODAL ════════════════ -->
+<!-- ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ EDIT PRODUCT MODAL ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ -->
 <div class="modal-overlay" id="modal-edit" role="dialog" aria-modal="true" aria-labelledby="modal-edit-title">
     <div class="modal">
         <div class="modal-header">
@@ -434,7 +584,7 @@ foreach ($categories as $cat) {
                     <div class="form-group">
                         <label class="form-label" for="edit-category">Category</label>
                         <select id="edit-category" name="category_id" class="form-control">
-                            <option value="">— No category —</option>
+                            <option value="">ΓÇö No category ΓÇö</option>
                             <?php foreach ($categories as $cat): ?>
                                 <option value="<?= (int)$cat['id'] ?>"><?= htmlspecialchars($cat['name'], ENT_QUOTES, 'UTF-8') ?></option>
                             <?php endforeach; ?>
@@ -467,7 +617,7 @@ foreach ($categories as $cat) {
 </div>
 
 <script>
-/* ── Modal helpers ────────────────────────────────────────────────────────────── */
+/* ΓöÇΓöÇ Modal helpers ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
 function openModal(id) {
     const overlay = document.getElementById(id);
     if (overlay) { overlay.classList.add('is-open'); document.body.style.overflow = 'hidden'; }
@@ -478,6 +628,22 @@ function closeModal(id) {
 }
 
 document.getElementById('btn-add-product').addEventListener('click', () => openModal('modal-add'));
+document.getElementById('btn-add-category')?.addEventListener('click', () => openModal('modal-add-category'));
+
+(function () {
+    const nameInput = document.getElementById('cat-name');
+    const slugInput = document.getElementById('cat-slug');
+    if (!nameInput || !slugInput) return;
+    let slugManuallyEdited = false;
+    slugInput.addEventListener('input', () => {
+        slugInput.value = slugInput.value.toLowerCase().replace(/[^a-z0-9\-]/g, '');
+        slugManuallyEdited = slugInput.value !== '';
+    });
+    nameInput.addEventListener('input', () => {
+        if (slugManuallyEdited) return;
+        slugInput.value = nameInput.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    });
+})();
 
 document.querySelectorAll('.js-modal-close').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -504,7 +670,7 @@ document.addEventListener('keydown', e => {
     }
 });
 
-/* ── Edit button — populate modal ─────────────────────────────────────────────── */
+/* ΓöÇΓöÇ Edit button ΓÇö populate modal ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
 document.querySelectorAll('.js-edit-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         document.getElementById('edit-product-id').value   = btn.dataset.id;
@@ -525,7 +691,7 @@ document.querySelectorAll('.js-edit-btn').forEach(btn => {
     });
 });
 
-/* ── File input labels ─────────────────────────────────────────────────────────── */
+/* ΓöÇΓöÇ File input labels ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
 function bindFileLabel(inputId, labelId) {
     const input = document.getElementById(inputId);
     const label = document.getElementById(labelId);
