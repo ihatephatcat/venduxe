@@ -15,7 +15,7 @@ Venduxe is a luxury minimalist ecommerce web application built with PHP and MySQ
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/yourusername/venduxe.git
+   git clone https://github.com/ihatephatcat/venduxe.git
    ```
 
 2. **Database Setup**:
